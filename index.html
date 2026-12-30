@@ -1,13 +1,365 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>bt-50</title>
+    <title>BT-50 · Control de Mantenimiento</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e3a8a'/%3E%3Cpath d='m16 18 4-4M7.34 22a9 9 0 1 1 17.32 0' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script
+      src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"
+      defer
+    ></script>
+    <script src="./app.js" defer></script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="m16 9-5.5 5.5L8 12"></path>
+      </svg>
+      <span id="toast-message"></span>
+    </div>
+
+    <div class="app-shell">
+      <div class="app-container">
+        <header class="app-header">
+          <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+              <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 14 4-4"></path>
+                <path d="M3.34 19a10 10 0 1 1 17.32 0"></path>
+              </svg>
+            </div>
+            <div>
+              <div id="header-subtitle" class="brand-subtitle"></div>
+              <h1 id="header-title" class="brand-title"></h1>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button id="btn-export-excel" type="button" class="btn-header">
+              <svg class="icon-sm text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>
+                <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                <path d="M8 13h2"></path>
+                <path d="M14 13h2"></path>
+                <path d="M8 17h2"></path>
+                <path d="M14 17h2"></path>
+              </svg>
+              Excel
+            </button>
+            <button id="btn-export-json" type="button" class="btn-header">
+              <svg class="icon-sm text-blue-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3"></path>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <path d="m7 10 5 5 5-5"></path>
+              </svg>
+              JSON
+            </button>
+            <label class="btn-header btn-label">
+              <svg class="icon-sm text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <path d="m17 8-5-5-5 5"></path>
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              </svg>
+              Importar
+              <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+            </label>
+            <button
+              id="btn-reset"
+              type="button"
+              class="btn-header btn-reset"
+              title="Descarga respaldo y restablece"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+              Reset
+            </button>
+          </div>
+        </header>
+
+        <div class="toolbar">
+          <nav class="tab-nav" aria-label="Secciones principales">
+            <button type="button" class="tab-btn active" data-tab="mantenimiento">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path>
+              </svg>
+              Mantenimiento
+            </button>
+            <button type="button" class="tab-btn" data-tab="diario">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2v3"></path>
+                <path d="M16 2v3"></path>
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <path d="M3 9h18"></path>
+              </svg>
+              Registro Diario
+            </button>
+            <button type="button" class="tab-btn" data-tab="resumen">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v16a2 2 0 0 0 2 2h16"></path>
+                <path d="M18 17V9"></path>
+                <path d="M13 17V5"></path>
+                <path d="M8 17v-3"></path>
+              </svg>
+              Resumen Semanal
+            </button>
+          </nav>
+
+          <div id="mantenimiento-filters" class="filters-bar">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21 21-4.34-4.34"></path>
+                <circle cx="11" cy="11" r="8"></circle>
+              </svg>
+              <input
+                id="input-busqueda"
+                type="text"
+                placeholder="Buscar componente o nota..."
+                class="input-search"
+              />
+            </div>
+            <select id="select-filtro-estado" class="select-estado">
+              <option value="TODOS">Todos los estados</option>
+              <option value="VENCIDO">Vencidos</option>
+              <option value="PRÓXIMO">Próximos</option>
+              <option value="AL DÍA">Al día</option>
+              <option value="REGISTRADO">Registrados</option>
+            </select>
+            <button id="btn-nuevo-cambio" type="button" class="btn-primary">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="M12 5v14"></path>
+              </svg>
+              Nuevo cambio
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB: MANTENIMIENTO -->
+        <section id="panel-mantenimiento" class="panel-mantenimiento">
+          <div class="params-grid">
+            <div class="param-label param-col-2">Km Actual (Auto):</div>
+            <div id="val-km-actual" class="param-value param-col-1 font-mono"></div>
+
+            <div class="param-label param-col-2">Total Km Recorridos:</div>
+            <div id="val-km-recorridos" class="param-value param-col-1 font-mono"></div>
+
+            <div class="param-label param-col-2">Aviso Previo (Km):</div>
+            <div class="param-input-orange param-col-1">
+              <input id="input-aviso-km" type="number" class="param-input-center font-mono" />
+            </div>
+            <div class="param-tip param-col-1">Ajusta el aviso NARANJA.</div>
+
+            <div class="param-label param-label-compact param-col-1">IVA (%):</div>
+            <div class="param-input-amber param-col-1">
+              <input
+                id="input-iva-pct"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                class="param-input-iva font-mono"
+              />
+              <span class="param-iva-symbol">%</span>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <table class="data-table data-table-maint">
+              <thead>
+                <tr>
+                  <th class="col-componente">Componente / Servicio</th>
+                  <th class="whitespace-nowrap">Intervalo (Km)</th>
+                  <th class="whitespace-nowrap">Fecha Últ. Cambio</th>
+                  <th class="whitespace-nowrap">Km Últ. Cambio</th>
+                  <th class="leading-tight">Próximo Cambio<br />(Km)</th>
+                  <th class="whitespace-nowrap">Km Restantes</th>
+                  <th class="whitespace-nowrap">Estado / Alerta</th>
+                  <th class="whitespace-nowrap">Subtotal ($)</th>
+                  <th class="whitespace-nowrap">¿Con IVA?</th>
+                  <th class="whitespace-nowrap">IVA ($)</th>
+                  <th class="whitespace-nowrap">Total ($)</th>
+                  <th class="col-notas">Notas / Taller</th>
+                  <th class="whitespace-nowrap">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-mantenimiento"></tbody>
+              <tfoot id="tfoot-mantenimiento"></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: REGISTRO DIARIO -->
+        <section id="panel-diario" class="hidden">
+          <div class="table-card">
+            <table class="data-table data-table-md">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Día</th>
+                  <th>Sem</th>
+                  <th>Estado</th>
+                  <th>Ingreso ($)</th>
+                  <th>Km Inicial</th>
+                  <th>Km Final</th>
+                  <th>Recorridos</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-diario"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB: RESUMEN SEMANAL -->
+        <section id="panel-resumen" class="hidden">
+          <div class="resumen-grid">
+            <div class="resumen-dark-card">
+              <div class="resumen-dark-header">
+                <h2 class="resumen-title">Ingresos estimados por semana</h2>
+                <label class="tarifa-label">
+                  Tarifa $:
+                  <input id="input-tarifa-dia" type="number" class="input-tarifa" />
+                </label>
+              </div>
+              <div id="resumen-bars" class="resumen-bars"></div>
+            </div>
+
+            <div class="table-card">
+              <table class="data-table data-table-md">
+                <thead>
+                  <tr>
+                    <th>Semana</th>
+                    <th>Trab.</th>
+                    <th>Desc.</th>
+                    <th>Ingresos</th>
+                    <th>Km</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-resumen"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- MODAL MANTENIMIENTO -->
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div>
+            <h2 id="modal-title" class="modal-title">Nuevo Mantenimiento</h2>
+            <p class="modal-subtitle">
+              Deja Subtotal vacío si no deseas registrar monto en esta fila.
+            </p>
+          </div>
+          <button id="btn-modal-close" type="button" class="btn-modal-close" aria-label="Cerrar">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-mantenimiento" class="modal-form" novalidate>
+          <div id="modal-error" class="modal-error hidden">
+            <svg class="icon-sm shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <span id="modal-error-text"></span>
+          </div>
+
+          <div>
+            <label for="field-componente" class="form-label">Componente / Servicio *</label>
+            <input
+              id="field-componente"
+              type="text"
+              placeholder="Ej: Aceite de motor (20W50) y filtro de aceite"
+              class="form-input"
+            />
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label for="field-fecha" class="form-label">Fecha Últ. Cambio</label>
+              <input id="field-fecha" type="date" class="form-input" />
+            </div>
+
+            <div>
+              <label for="field-km-ult" class="form-label">Km Últ. Cambio *</label>
+              <input id="field-km-ult" type="number" class="form-input" />
+            </div>
+          </div>
+
+          <div class="form-grid-3">
+            <div>
+              <label for="field-intervalo" class="form-label">Intervalo (Km)</label>
+              <input
+                id="field-intervalo"
+                type="number"
+                placeholder="Vacío = sin alerta"
+                class="form-input"
+              />
+            </div>
+
+            <div>
+              <label for="field-subtotal" class="form-label">Subtotal ($)</label>
+              <input
+                id="field-subtotal"
+                type="number"
+                step="0.01"
+                placeholder="Opcional"
+                class="form-input"
+              />
+            </div>
+
+            <div class="form-checks">
+              <label class="check-label check-iva">
+                <input id="field-con-iva" type="checkbox" class="check-amber" />
+                <span id="label-con-iva">¿Con IVA? (15%)</span>
+              </label>
+              <label class="check-label check-destacado">
+                <input id="field-destacado" type="checkbox" class="check-yellow" />
+                <span>Resaltar fila en amarillo</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="field-notas" class="form-label">Notas / Taller</label>
+            <textarea
+              id="field-notas"
+              rows="2"
+              placeholder="Escribe tus notas aquí..."
+              class="form-input form-textarea"
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button id="btn-modal-cancel" type="button" class="btn-modal-cancel">
+              Cancelar
+            </button>
+            <button type="submit" class="btn-modal-save">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+                <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+                <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+              </svg>
+              <span id="btn-modal-save-label">Crear registro</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </body>
 </html>
